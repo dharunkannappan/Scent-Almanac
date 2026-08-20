@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Scent Almanac</title>
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Scent Almanac" />
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%231B1712'/%3E%3Ccircle cx='50' cy='42' r='16' fill='none' stroke='%23C9A227' stroke-width='3'/%3E%3Cpath d='M50 58 L50 78 M38 78 L62 78' stroke='%23C9A227' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Georgia', 'Iowan Old Style', ui-serif, serif;
+    background: radial-gradient(ellipse at top, #2A2318 0%, #1B1712 55%, #14110D 100%);
+    color: #F3EAD9; min-height: 100vh;
+    padding: env(safe-area-inset-top, 24px) 20px 40px 20px;
+  }
+  .sans { font-family: ui-sans-serif, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.2em; color: #8A7C64; margin-bottom: 6px; }
+  h1 { font-size: clamp(24px, 6vw, 32px); margin: 0; font-weight: 500; letter-spacing: 0.01em; }
+  .sub { color: #A8987A; font-size: 13.5px; margin-top: 8px; max-width: 560px; line-height: 1.6; }
+
+  .nav { display: flex; gap: 4px; margin: 24px 0 26px 0; border-bottom: 1px solid rgba(243,234,217,0.1); overflow-x: auto; }
+  .navbtn { background: none; border: none; color: #8A7C64; padding: 10px 4px; margin-right: 22px; font-size: 13px; letter-spacing: 0.04em; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
+  .navbtn.active { color: #F3EAD9; border-bottom-color: #C9A227; }
+
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .row-label { font-size: 11px; letter-spacing: 0.12em; color: #6B6047; margin-bottom: 8px; }
+  .row-group { margin-bottom: 22px; }
+  .chip { border: 1px solid rgba(243,234,217,0.18); background: rgba(243,234,217,0.03); color: #D8CBB0; padding: 9px 16px; border-radius: 999px; font-size: 13px; letter-spacing: 0.03em; cursor: pointer; white-space: nowrap; }
+  .chip.active { background: #C9A227; border-color: #C9A227; color: #1B1712; font-weight: 600; }
+  .chip.small { padding: 6px 12px; font-size: 12px; }
+
+  .daytabs { display: flex; gap: 2px; margin-bottom: 22px; overflow-x: auto; border-bottom: 1px solid rgba(243,234,217,0.08); -webkit-overflow-scrolling: touch; }
+  .daytab { border: none; background: transparent; color: #8A7C64; padding: 8px 10px; cursor: pointer; border-bottom: 2px solid transparent; font-size: 13px; flex-shrink: 0; }
+  .daytab.active { color: #F3EAD9; border-bottom-color: #C9A227; }
+
+  .summary { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; color: #B8AA8F; font-size: 13px; flex-wrap: wrap; }
+  .refresh-btn { background: none; border: 1px solid rgba(243,234,217,0.15); color: #8A7C64; border-radius: 999px; padding: 4px 10px; font-size: 11px; cursor: pointer; margin-left: auto; }
+
+  .card { background: rgba(243,234,217,0.035); border: 1px solid rgba(243,234,217,0.1); border-radius: 14px; padding: 22px; margin-bottom: 14px; }
+  .pick-label { font-size: 11px; letter-spacing: 0.1em; color: #C9A227; margin-bottom: 10px; }
+  .pick-name { font-size: 20px; margin-bottom: 6px; line-height: 1.3; }
+  .pick-family { font-size: 13px; color: #8A7C64; margin-bottom: 10px; }
+  .pick-note { font-size: 14px; color: #B8AA8F; line-height: 1.6; }
+  .trivia { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(243,234,217,0.08); font-size: 12.5px; color: #9C8F73; line-height: 1.5; }
+  .trivia b { color: #C9A227; font-style: normal; }
+  .skip-btn { display: inline-block; margin-top: 14px; background: none; border: 1px solid rgba(243,234,217,0.15); color: #B8AA8F; border-radius: 999px; padding: 7px 14px; font-size: 12.5px; cursor: pointer; }
+  .skip-btn:active { border-color: #C9A227; color: #C9A227; }
+
+  .combo-names { font-size: 16px; margin-bottom: 6px; line-height: 1.4; }
+  .combo-tag { color: #8A7C64; font-size: 12px; }
+
+  .verdict { border-color: rgba(201,162,39,0.4); background: rgba(201,162,39,0.07); }
+  .verdict-badge { display: inline-block; background: #C9A227; color: #1B1712; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; padding: 4px 10px; border-radius: 999px; margin-bottom: 12px; }
+  .verdict-text { font-size: 14px; color: #E7DCC4; line-height: 1.6; }
+
+  .divider { display: flex; align-items: center; gap: 12px; margin: 28px 0 16px 0; color: #6B6047; font-size: 11px; letter-spacing: 0.14em; }
+  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: rgba(243,234,217,0.1); }
+
+  .segrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .segcard { background: rgba(243,234,217,0.025); border: 1px solid rgba(243,234,217,0.08); border-radius: 12px; padding: 14px; }
+  .segcard.current { border-color: rgba(201,162,39,0.5); background: rgba(201,162,39,0.06); }
+  .seg-time { font-size: 11px; letter-spacing: 0.08em; color: #6B6047; margin-bottom: 4px; }
+  .seg-temp-line { font-size: 12px; color: #8A7C64; margin-bottom: 10px; }
+  .seg-pick { font-size: 13.5px; color: #E7DCC4; line-height: 1.4; }
+  .seg-fam { font-size: 11px; color: #6B6047; margin-top: 3px; }
+
+  .footer { margin-top: 28px; font-size: 12px; color: #5F5644; }
+
+  /* Collection view */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .form-grid.full { grid-template-columns: 1fr; }
+  input[type=text], input[type=date], select, textarea {
+    width: 100%; background: rgba(243,234,217,0.04); border: 1px solid rgba(243,234,217,0.15);
+    color: #F3EAD9; padding: 10px 12px; border-radius: 8px; font-size: 14px; font-family: inherit;
+  }
+  label.field-label { font-size: 11px; letter-spacing: 0.06em; color: #8A7C64; display: block; margin-bottom: 5px; }
+  .checks { display: flex; flex-wrap: wrap; gap: 6px; }
+  .add-btn { background: #C9A227; color: #1B1712; border: none; padding: 10px 20px; border-radius: 999px; font-size: 13px; font-weight: 700; cursor: pointer; letter-spacing: 0.03em; }
+  .group-title { font-size: 15px; color: #C9A227; margin: 22px 0 10px 0; letter-spacing: 0.02em; }
+  .plist-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 4px; border-bottom: 1px solid rgba(243,234,217,0.06); gap: 10px; }
+  .plist-name { font-size: 14px; }
+  .plist-meta { font-size: 11.5px; color: #6B6047; margin-top: 2px; }
+  .remove-btn { background: none; border: 1px solid rgba(200,90,90,0.3); color: #C87A6E; border-radius: 999px; width: 28px; height: 28px; font-size: 15px; cursor: pointer; flex-shrink: 0; }
+
+  .plist-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .thumb { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; flex-shrink: 0; background: rgba(243,234,217,0.06); }
+  .avatar { width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; color: #1B1712; }
+  .photo-btn { background: none; border: none; color: #6B6047; font-size: 10.5px; cursor: pointer; text-decoration: underline; padding: 0; margin-top: 3px; }
+
+  .search-wrap { position: relative; }
+  .search-dropdown { position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: #241E17; border: 1px solid rgba(243,234,217,0.15); border-radius: 10px; max-height: 260px; overflow-y: auto; z-index: 10; }
+  .search-item { padding: 12px 14px; cursor: pointer; border-bottom: 1px solid rgba(243,234,217,0.06); font-size: 13.5px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .search-item:last-child { border-bottom: none; }
+  .search-item:active { background: rgba(201,162,39,0.1); }
+  .search-item .tag { font-size: 10.5px; color: #6B6047; }
+  .search-item.removed .tag { color: #C9A227; }
+  .search-empty { padding: 14px; font-size: 13px; color: #8A7C64; }
+  .search-add-link { color: #C9A227; cursor: pointer; text-decoration: underline; }
+
+  details.advanced { margin: 10px 0 14px 0; }
+  details.advanced summary { cursor: pointer; color: #8A7C64; font-size: 12px; letter-spacing: 0.05em; }
+  details.advanced .form-grid { margin-top: 12px; }
+
+  /* Trip view */
+  .dest-row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .pack-item { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid rgba(243,234,217,0.06); }
+  .pack-num { font-size: 13px; color: #C9A227; font-weight: 700; width: 20px; flex-shrink: 0; }
+
+  @media (max-width: 560px) { .segrow { grid-template-columns: 1fr; } .form-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="eyebrow sans">A SCENT ALMANAC</div>
+<h1>What to wear, and when</h1>
+<p class="sub">Live weather for Coventry, your own collection, and now a packing planner for trips.</p>
+
+<div class="nav sans">
+  <button class="navbtn" data-view="daily">Today</button>
+  <button class="navbtn" data-view="collection">My Collection</button>
+  <button class="navbtn" data-view="trip">Pack for a Trip</button>
+</div>
+
+<div id="dailyView"></div>
+<div id="collectionView" style="display:none"></div>
+<div id="tripView" style="display:none"></div>
+
+<div class="footer sans" id="footerNote">Loading live forecast…</div>
+
+<script>
+// ================= Static data =================
+const OCCASIONS = [
+  { id: "office", label: "Office" }, { id: "casual", label: "Casual" },
+  { id: "date", label: "Date night" }, { id: "formal", label: "Formal event" },
+  { id: "going-out", label: "Going out" },
+];
+// revised: standard 4-tier hierarchy, biases rebalanced (formal now clearly = black-tie level)
+const DRESS_CODES = [
+  { id: "casual", label: "Casual", bias: -0.8 },
+  { id: "smart-casual", label: "Smart casual", bias: -0.1 },
+  { id: "business", label: "Business / semi-formal", bias: 0.6 },
+  { id: "formal", label: "Black tie / formal", bias: 1.3 },
+];
+const TIME_OPTIONS = [
+  { id: "auto", label: "Now" }, { id: "morning", label: "Morning" },
+  { id: "afternoon", label: "Afternoon" }, { id: "evening", label: "Evening" },
+];
+const SEGMENT_HOURS = { morning: 8, afternoon: 14, evening: 20 };
+const SEGMENT_ICON = { morning: "🌅", afternoon: "☀️", evening: "🌇" };
+const TRIP_TYPES = [
+  { id: "business", label: "Business", tags: ["office","formal"] },
+  { id: "beach", label: "Beach / resort", tags: ["casual"] },
+  { id: "city", label: "City break", tags: ["casual","date"] },
+  { id: "formal-event", label: "Formal event / wedding", tags: ["formal","going-out"] },
+  { id: "outdoor", label: "Outdoor / adventure", tags: ["casual"] },
+  { id: "mixed", label: "Mixed / a bit of everything", tags: ["office","casual","date"] },
+];
+const CLIMATE_MANUAL = [
+  { id: "hot", label: "Hot & sunny", bucket: "hot", rain: 10 },
+  { id: "mild", label: "Mild", bucket: "mild", rain: 20 },
+  { id: "cold", label: "Cold", bucket: "cold", rain: 20 },
+  { id: "rainy", label: "Cold & rainy", bucket: "cold", rain: 60 },
+];
+
+const BASE_PERFUMES = [
+  { id:"tamdao", name:"Diptyque Tam Dao EDT", family:"Sandalwood / woody", weight:3, occ:["formal","date"], season:["cold","mild"], note:"Pure sandalwood & cedar, meditative", trivia:"Named after a Vietnamese sandalwood forest; one of Diptyque's oldest, most cult-followed scents." },
+  { id:"lnhlp", name:"YSL La Nuit de l'Homme Le Parfum", family:"Spicy woody", weight:4, occ:["date","formal","going-out"], season:["cold"], note:"Cardamom, lavender, tonka — after dark", trivia:"A darker, more intense reissue built on the same cardamom-lavender backbone as the original La Nuit de l'Homme." },
+  { id:"individuel", name:"Mont Blanc Individuel", family:"Soft fougère", weight:2, occ:["office","casual"], season:["mild","cold"], note:"Understated, soft floral-fougère", trivia:"A quietly underrated early-2000s release, often overshadowed by Mont Blanc's better-known Legend line." },
+  { id:"softoud", name:"M&S Discover Soft Oud", family:"Gentle oud", weight:2, occ:["office","casual","date"], season:["mild","cold"], note:"Oud, rose, tonka — an easy oud", trivia:"Part of M&S's budget 'Discover' line, designed to make oud approachable for newcomers." },
+  { id:"theone", name:"D&G The One EDT", family:"Warm spicy citrus", weight:2, occ:["office","casual"], season:["hot","mild"], note:"Citrus, tobacco, amber undertone", trivia:"Rode the early-2000s wave of warm oriental-citrus scents built around a tobacco-leather mood." },
+  { id:"warmth", name:"M&S Apothecary Warmth", family:"Woody aromatic", weight:2, occ:["office","casual"], season:["cold","mild"], note:"Cardamom, cinnamon, cedar, sandalwood", trivia:"Widely known online as a close, budget dupe for Le Labo's cult favorite Santal 33." },
+  { id:"frenchoud", name:"Yusuf Bhai French Oud", family:"Attar oud", weight:5, occ:["going-out","formal"], season:["cold"], note:"Strong projection and longevity", trivia:"Attar-style ouds are typically oil-based, which is why they run heavier and last longer than sprays." },
+  { id:"eros", name:"Versace Eros Najim", family:"Sweet woody", weight:4, occ:["date","going-out"], season:["cold","mild"], note:"Vanilla, tonka, mint-apple", trivia:"Built on the same vanilla-tonka-mint DNA that made the original Eros one of Versace's best-sellers." },
+  { id:"manice", name:"Jimmy Choo Man Ice", family:"Light aquatic", weight:1, occ:["office","casual"], season:["hot"], note:"Barely-there, aquatic-woody", trivia:"Designed as a 'frozen', lighter take on the original Jimmy Choo Man — built specifically for hot weather." },
+  { id:"kismet", name:"Maison Alhambra Kismet", family:"Gourmand woody", weight:3, occ:["office","casual","date"], season:["cold","mild"], note:"Nutmeg, patchouli, cacao, coffee, vanilla", trivia:"Maison Alhambra built its name on well-regarded 'inspired by' fragrances at a fraction of designer prices." },
+  { id:"imph", name:"Issey Miyake Pour Homme", family:"Calm aromatic", weight:1, occ:["office","casual"], season:["hot","mild"], note:"Classic watery citrus-aromatic", trivia:"Released in 1994, it's credited as one of the fragrances that kicked off the men's 'aquatic' wave." },
+  { id:"kaafnoir", name:"Ahmed Al Maghribi Kaaf Noir", family:"Citrus woody", weight:3, occ:["office","casual","date","going-out"], season:["hot","mild","cold"], note:"Blood orange, lavender, cedar, vetiver — true all-weather", trivia:"Part of a wave of Middle Eastern-market scents built to perform in heat, hence the strong citrus-vetiver spine." },
+  { id:"smw", name:"Creed Silver Mountain Water (replica)", family:"Fresh green", weight:2, occ:["office","casual"], season:["hot","mild"], note:"Green tea, blackcurrant, bergamot", trivia:"The original Creed version is famous for its (debated) reputation as a Cary Grant favorite." },
+  { id:"tuxedo", name:"YSL Tuxedo (replica)", family:"Spicy oriental", weight:4, occ:["formal","going-out"], season:["cold"], note:"Formal evening oriental", trivia:"A discontinued YSL release that's since become a favorite target for budget 'clone' houses." },
+  { id:"cigars", name:"Open Water — Heaven Has No Cigars", family:"Smoky tobacco-adjacent", weight:3, occ:["date","going-out"], season:["cold","mild"], note:"Clove, chestnut, guaiac, vanilla, balsam", trivia:"From a small indie house known for literary, evocative names over traditional fragrance-speak." },
+  { id:"sauvageelixir", name:"Dior Sauvage Elixir", family:"Spicy amber woody", weight:5, occ:["formal","going-out"], season:["cold"], note:"Cinnamon, nutmeg, sandalwood, patchouli — heavyweight", trivia:"Marketed as the most concentrated Sauvage flanker — skips the citrus opening, goes straight to spice." },
+  { id:"softparadise", name:"Sunnamusk Soft Paradise", family:"Spicy-sweet woody", weight:3, occ:["casual","date"], season:["cold","mild"], note:"Saffron, cinnamon, jasmine, tonka, guaiac", trivia:"Sunnamusk is a UK attar/oil house especially popular in South Asian and Middle Eastern fragrance circles." },
+  { id:"theking", name:"D&G The King EDP", family:"Leathery woody", weight:4, occ:["formal","going-out"], season:["cold"], note:"Boardroom-to-evening leather", trivia:"Positioned as The One's more mature, leathery older sibling in the D&G lineup." },
+  { id:"ebony", name:"Maison Alhambra Intense Ebony", family:"Dark oriental", weight:5, occ:["formal","going-out"], season:["cold"], note:"Built for cold nights", trivia:"Marketed as one of Maison Alhambra's darkest, most explicitly 'winter-only' formulations." },
+  { id:"jagblack", name:"Jaguar Classic Black", family:"Fresh fougère", weight:2, occ:["office","casual"], season:["hot","mild"], note:"Apple-citrus, tea, cardamom, marine", trivia:"One of Jaguar's original fragrance launches, tied to the brand's 1990s motoring-heritage branding." },
+  { id:"code", name:"Armani Code EDT", family:"Sweet spicy citrus", weight:2, occ:["office","casual","date"], season:["mild","cold"], note:"Lemon, star anise, tonka, vanilla", trivia:"Its bottle was deliberately styled like a whisky decanter, reinforcing the 'seductive nightlife' marketing." },
+  { id:"cherry", name:"Zara Cherry Temptation", family:"Fruity sweet", weight:2, occ:["casual"], season:["hot","mild"], note:"Casual, youthful, fruity", trivia:"Zara's fragrance line has built a reputation for punching well above its price point on formula quality." },
+  { id:"iris", name:"Body Shop Full Iris", family:"Powdery floral", weight:1, occ:["office","casual"], season:["mild","cold"], note:"Gentle powdery iris", trivia:"Iris root is one of perfumery's most expensive naturals — real orris butter can cost more than gold by weight." },
+  { id:"ylang", name:"Body Shop Ylang Ylang", family:"Soft floral", weight:1, occ:["office","casual"], season:["hot","mild"], note:"Light, soft floral", trivia:"Ylang ylang is traditionally distilled in fractions — the first extraction is prized as the top grade." },
+  { id:"bdc", name:"Bleu de Chanel EDP", family:"Citrus woody amber", weight:2, occ:["office","casual","date"], season:["hot","mild","cold"], note:"The safe signature — works nearly anywhere", trivia:"Chanel's best-selling men's fragrance globally, and one of the most 'universally liked' scents in blind tests." },
+  { id:"legend", name:"Mont Blanc Legend EDP", family:"Fougère", weight:2, occ:["office","casual"], season:["mild","cold"], note:"Lavender, oakmoss, apple, bergamot", trivia:"Built as an accessible, mass-market fougère — a modern nod to classic barbershop scents." },
+  { id:"tiger", name:"Rayhaan Tiger (Cal Cologne Ed.)", family:"Oud spicy oriental", weight:5, occ:["formal","going-out"], season:["cold"], note:"Saffron, rose, agarwood, leather, amber — a statement", trivia:"Rayhaan blends Middle Eastern oud-attar tradition with Western cologne concentration levels." },
+  { id:"nomade", name:"House of Em5 Nomade", family:"Smoky oud", weight:4, occ:["going-out","formal"], season:["cold"], note:"Raspberry, rose, saffron, smoky oud, patchouli", trivia:"House of Em5 built its catalog on 'inspired by' takes on niche names like Louis Vuitton's Ombre Nomade." },
+  { id:"ginger", name:"House of Em5 Ginger", family:"Bright citrus", weight:1, occ:["office","casual"], season:["hot"], note:"Yuzu, bergamot, ginger, clean musk — your lightest option", trivia:"Ginger is unusual as a headline note — most fragrances use it as background spice rather than the star." },
+  { id:"smokedoud", name:"M&S Smoked Oud", family:"Smooth oud", weight:4, occ:["going-out","formal"], season:["cold"], note:"Oud-forward, warm, enveloping", trivia:"Smoked-wood accords are usually built with synthetic birch tar or guaiac notes rather than literal smoke." },
+];
+
+const LAYER_PAIRS = [
+  { base:"tamdao", top:"bdc", why:"Tam Dao's pure sandalwood is a blank canvas — Bleu de Chanel adds citrus lift without a fight." },
+  { base:"tamdao", top:"kaafnoir", why:"Sandalwood base, citrus-lavender top — clean and elevated." },
+  { base:"softparadise", top:"softoud", why:"Both warm/spicy-woody — this deepens rather than clashes." },
+  { base:"kismet", top:"code", why:"Kismet's cacao-coffee base gets lifted by Code's citrus-spice top." },
+  { base:"kismet", top:"theone", why:"Gourmand base kept daytime-appropriate by The One's citrus-spice." },
+  { base:"smw", top:"eros", why:"Green-tea freshness over vanilla-tonka warmth — fresh but not cold." },
+  { base:"cigars", top:"sauvageelixir", why:"Two spicy-woody-ambers — go easy, both are potent alone." },
+  { base:"warmth", top:"ginger", why:"Warmth's soft cedar-sandalwood takes a bright citrus-ginger layer without getting muddled." },
+  { base:"nomade", top:"tiger", why:"Two smoky saffron ouds — for the coldest nights, use sparingly." },
+];
+
+const FALLBACK_DAILY = [
+  { high:70.0, low:57.7, rain:25 }, { high:71.0, low:55.1, rain:30 }, { high:66.6, low:51.8, rain:65 },
+  { high:65.7, low:48.5, rain:30 }, { high:66.2, low:49.0, rain:15 }, { high:69.0, low:49.3, rain:15 },
+  { high:71.7, low:49.9, rain:10 }, { high:71.9, low:52.0, rain:10 },
+];
+
+// ================= Storage-backed collection =================
+function loadJSON(key, fallback) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch(e) { return fallback; } }
+function saveJSON(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch(e) {} }
+
+let customPerfumes = loadJSON('scentAlmanac_custom', []);
+let removedIds = loadJSON('scentAlmanac_removed', []);
+let recentPicks = loadJSON('scentAlmanac_recent', []);
+let customImages = loadJSON('scentAlmanac_images', {});
+
+const AVATAR_COLORS = ["#C9A227","#8B4A3D","#6B7A5E","#5B3B52","#7C8B5E","#A15C3E"];
+function avatarColorFor(id) {
+  let hash = 0; for (const c of id) hash = (hash * 31 + c.charCodeAt(0)) % AVATAR_COLORS.length;
+  return AVATAR_COLORS[Math.abs(hash)];
+}
+function initialsFor(name) { return name.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase(); }
+function thumbHTML(p) {
+  const url = customImages[p.id];
+  if (url) return `<img class="thumb" src="${url}" alt="" onerror="this.outerHTML='<div class=&quot;avatar&quot; style=&quot;background:${avatarColorFor(p.id)}&quot;>${initialsFor(p.name)}</div>'" />`;
+  return `<div class="avatar" style="background:${avatarColorFor(p.id)}">${initialsFor(p.name)}</div>`;
+}
+
+function getActivePerfumes() {
+  return BASE_PERFUMES.filter(p => !removedIds.includes(p.id)).concat(customPerfumes);
+}
+function getPerfumeMap() { return Object.fromEntries(getActivePerfumes().map(p => [p.id, p])); }
+
+// ================= State =================
+let FORECAST = [];
+let dayIdx = 0;
+let occasion = "office";
+let dressCode = "smart-casual";
+let timeMode = "auto";
+let skipIndex = 0;
+let lastContextKey = "";
+let currentView = "daily";
+
+const LAT = 52.4068, LON = -1.5197;
+
+// ================= Weather =================
+function synthFallback() {
+  const today = new Date();
+  FORECAST = FALLBACK_DAILY.map((d,i) => {
+    const dt = new Date(today); dt.setDate(today.getDate()+i);
+    const hours = {};
+    hours[8] = { temp: Math.round(d.low + 0.25*(d.high-d.low)), rain: d.rain };
+    hours[14] = { temp: Math.round(d.high), rain: d.rain };
+    hours[20] = { temp: Math.round(d.low + 0.5*(d.high-d.low)), rain: d.rain };
+    return { date: dt.toISOString().slice(0,10), day: dt.toLocaleDateString('en-GB',{weekday:'short'}), hours, high:d.high, low:d.low, rain:d.rain };
+  });
+}
+
+async function loadForecast() {
+  const fn = document.getElementById("footerNote");
+  if (fn) fn.textContent = "Refreshing forecast…";
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&hourly=temperature_2m,precipitation_probability&temperature_unit=fahrenheit&timezone=Europe%2FLondon&forecast_days=8`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("bad response");
+    const data = await res.json();
+    const times = data.hourly.time, temps = data.hourly.temperature_2m, rains = data.hourly.precipitation_probability;
+    const byDate = {};
+    times.forEach((t,i) => {
+      const [date, hourStr] = t.split("T");
+      const hour = parseInt(hourStr.split(":")[0],10);
+      if (!byDate[date]) byDate[date] = {};
+      byDate[date][hour] = { temp: Math.round(temps[i]), rain: rains[i] ?? 0 };
+    });
+    const dates = Object.keys(byDate).sort().slice(0,8);
+    FORECAST = dates.map(date => {
+      const hours = byDate[date], hourVals = Object.values(hours);
+      const high = Math.max(...hourVals.map(h=>h.temp)), low = Math.min(...hourVals.map(h=>h.temp)), rain = Math.max(...hourVals.map(h=>h.rain));
+      const dt = new Date(date+"T12:00:00");
+      return { date, day: dt.toLocaleDateString('en-GB',{weekday:'short'}), hours, high, low, rain };
+    });
+    if (fn) fn.innerHTML = "📡 Live forecast for Coventry, refreshed just now.";
+  } catch(e) {
+    synthFallback();
+    if (fn) fn.innerHTML = "⚠️ Couldn't reach the forecast — showing the last saved snapshot.";
+  }
+  render();
+}
+
+// ================= Scoring =================
+function seasonBucket(t) { if (t>=68) return "hot"; if (t>=55) return "mild"; return "cold"; }
+function getHourData(dayObj, hour) {
+  if (dayObj.hours[hour]) return dayObj.hours[hour];
+  const keys = Object.keys(dayObj.hours).map(Number);
+  const nearest = keys.reduce((a,b)=>Math.abs(b-hour)<Math.abs(a-hour)?b:a, keys[0]);
+  return dayObj.hours[nearest];
+}
+function baseWeightForHour(hour) { if (hour<10) return 2.0; if (hour<16) return 2.2; if (hour<20) return 2.8; return 3.3; }
+
+function recencyPenalty(id) {
+  const idx = recentPicks.slice(-4).map(r=>r.id).lastIndexOf(id);
+  if (idx === -1) return 0;
+  const occurrences = recentPicks.slice(-4).filter(r=>r.id===id).length;
+  return occurrences * 1.5;
+}
+function scorePerfume(p, occ, bucket, targetWeight) {
+  if (!p.occ.includes(occ)) return -Infinity;
+  let score = p.season.includes(bucket) ? 6 : 0;
+  score -= Math.abs(p.weight - targetWeight) * 1.4;
+  score -= recencyPenalty(p.id);
+  return score;
+}
+function rankPerfumes(occ, bucket, targetWeight) {
+  return getActivePerfumes().map(p => ({p, s: scorePerfume(p,occ,bucket,targetWeight)}))
+    .filter(x=>x.s>-Infinity).sort((a,b)=>b.s-a.s);
+}
+function findComboForPick(topId, ranked, occ) {
+  const PM = getPerfumeMap();
+  const rankedIds = new Set(ranked.map(x=>x.p.id));
+  const direct = LAYER_PAIRS.filter(pair => (pair.base===topId||pair.top===topId) && PM[pair.base] && PM[pair.top]);
+  for (const pair of direct) {
+    const partnerId = pair.base===topId ? pair.top : pair.base;
+    if (PM[partnerId] && PM[partnerId].occ.includes(occ)) return pair;
+  }
+  for (const pair of LAYER_PAIRS) if (rankedIds.has(pair.base) && rankedIds.has(pair.top)) return pair;
+  return direct[0] || null;
+}
+function conditionIcon(rain) { if (rain>=45) return "🌧️"; if (rain>=20) return "☁️"; return "☀️"; }
+
+function resolveContext() {
+  const isToday = dayIdx === 0;
+  if (timeMode !== "auto") {
+    const hour = SEGMENT_HOURS[timeMode];
+    return { hour, label: TIME_OPTIONS.find(t=>t.id===timeMode).label, icon: SEGMENT_ICON[timeMode] };
+  }
+  if (isToday) {
+    const h = new Date().getHours();
+    let bl = h<11?"Morning":h<17?"Afternoon":"Evening";
+    let icon = h<11?"🌅":h<17?"☀️":"🌇";
+    return { hour:h, label:`Right now (${bl.toLowerCase()})`, icon };
+  }
+  return { hour: SEGMENT_HOURS.afternoon, label:"Afternoon (default)", icon:"☀️" };
+}
+function verdictFor(occasion, dressCode, isRainy, bucket, hour, hasCombo) {
+  if (!hasCombo) return { pick:"solo", text:"Only one strong match for this combination — the pick above is your move." };
+  const occImpact = {office:0, casual:0, date:0.5, formal:1.3, "going-out":1.3}[occasion] ?? 0;
+  const dressBias = DRESS_CODES.find(d=>d.id===dressCode).bias;
+  let score = occImpact + Math.max(dressBias,0)*0.8;
+  if (isRainy) score += 0.8;
+  if (bucket==="cold") score += 0.4;
+  if (hour>=18) score += 0.4;
+  if (score>=1.4) return { pick:"layer", text:`Go layered. ${occasion==="formal"||occasion==="going-out"?"This occasion":"The mood"} calls for more presence` + (isRainy?", and the damp air will eat a single light spray fast.":bucket==="cold"?" in this cold.":".") };
+  return { pick:"solo", text:"Keep it solo — the pick above already fits the moment without over-doing it." };
+}
+
+// ================= Daily view render =================
+function renderDaily() {
+  if (!FORECAST.length) return;
+  const dayObj = FORECAST[dayIdx];
+  const contextKey = `${occasion}|${dressCode}|${timeMode}|${dayIdx}`;
+  if (contextKey !== lastContextKey) { skipIndex = 0; lastContextKey = contextKey; }
+
+  let html = `
+    <div class="row-group"><div class="row-label sans">OCCASION</div><div class="row sans">
+      ${OCCASIONS.map(o=>`<button class="chip ${occasion===o.id?'active':''}" data-occ="${o.id}">${o.label}</button>`).join("")}
+    </div></div>
+    <div class="row-group"><div class="row-label sans">HOW YOU'RE DRESSED</div><div class="row sans">
+      ${DRESS_CODES.map(d=>`<button class="chip ${dressCode===d.id?'active':''}" data-dress="${d.id}">${d.label}</button>`).join("")}
+    </div></div>
+    <div class="row-group"><div class="row-label sans">HEADING OUT</div><div class="row sans">
+      ${TIME_OPTIONS.map(t=>`<button class="chip ${timeMode===t.id?'active':''}" data-time="${t.id}">${t.label}</button>`).join("")}
+    </div></div>
+    <div class="daytabs sans">${FORECAST.map((d,i)=>`<button class="daytab ${i===dayIdx?'active':''}" data-day="${i}">${i===0?'Today':d.day}</button>`).join("")}</div>
+    <div class="summary sans"><span>${conditionIcon(dayObj.rain)}</span><span>High ${Math.round(dayObj.high)}°F, low ${Math.round(dayObj.low)}°F · ${dayObj.rain}% chance of rain</span><button class="refresh-btn sans" id="refreshBtn">refresh</button></div>
+  `;
+
+  const ctx = resolveContext();
+  const hourData = getHourData(dayObj, ctx.hour);
+  const bucket = seasonBucket(hourData.temp);
+  const isRainy = hourData.rain >= 40;
+  const dressBias = DRESS_CODES.find(d=>d.id===dressCode).bias;
+  const targetWeight = baseWeightForHour(ctx.hour) + (isRainy?0.5:0) + dressBias;
+  const ranked = rankPerfumes(occasion, bucket, targetWeight);
+  if (skipIndex >= ranked.length) skipIndex = 0;
+  const top = ranked[skipIndex] ? ranked[skipIndex].p : null;
+  const combo = top ? findComboForPick(top.id, ranked, occasion) : null;
+
+  if (top) {
+    if (skipIndex === 0) {
+      recentPicks.push({ id: top.id, ts: Date.now() });
+      recentPicks = recentPicks.slice(-12);
+      saveJSON('scentAlmanac_recent', recentPicks);
+    }
+    html += `
+      <div class="card">
+        <div class="pick-label sans">${ctx.icon} TOP PICK · ${ctx.label.toUpperCase()} · ${hourData.temp}°F</div>
+        <div class="pick-name">${top.name}</div>
+        <div class="pick-family sans">${top.family}</div>
+        <div class="pick-note sans">${top.note}</div>
+        <div class="trivia sans"><b>Trivia —</b> ${top.trivia || "You added this one — no trivia on file yet."}</div>
+        <button class="skip-btn sans" id="skipBtn">Not feeling it — show another</button>
+      </div>`;
+  } else {
+    html += `<div class="card"><div class="pick-note sans">Nothing quite fits this occasion and dress code together — try loosening one of them.</div></div>`;
+  }
+
+  if (combo) {
+    const PM = getPerfumeMap();
+    const base = PM[combo.base], layerTop = PM[combo.top];
+    html += `
+      <div class="card">
+        <div class="pick-label sans">✨ LAYERING PICK</div>
+        <div class="combo-names">${base.name} <span class="combo-tag sans">(base)</span> &nbsp;+&nbsp; ${layerTop.name} <span class="combo-tag sans">(top)</span></div>
+        <div class="pick-note sans">${combo.why}</div>
+        <div class="trivia sans"><b>${base.name.split(' ')[0]} —</b> ${base.trivia || "No trivia on file."}<br><b>${layerTop.name.split(' ')[0]} —</b> ${layerTop.trivia || "No trivia on file."}</div>
+      </div>`;
+    const verdict = verdictFor(occasion, dressCode, isRainy, bucket, ctx.hour, true);
+    html += `<div class="card verdict"><div class="verdict-badge sans">GO WITH: ${verdict.pick==="layer"?"THE LAYERED PICK":"THE SOLO PICK"}</div><div class="verdict-text sans">${verdict.text}</div></div>`;
+  }
+
+  const nowHour = new Date().getHours();
+  const isToday = dayIdx === 0;
+  html += `<div class="divider sans">THROUGHOUT THE DAY</div><div class="segrow sans">`;
+  Object.entries(SEGMENT_HOURS).forEach(([segId, hour]) => {
+    const hd = getHourData(dayObj, hour);
+    const segBucket = seasonBucket(hd.temp);
+    const segRainy = hd.rain >= 40;
+    const segWeight = baseWeightForHour(hour) + (segRainy?0.5:0) + dressBias;
+    const segRanked = rankPerfumes(occasion, segBucket, segWeight);
+    const segTop = segRanked[0] ? segRanked[0].p : null;
+    const isCurrent = isToday && Math.abs(nowHour-hour)<=3 && timeMode==="auto";
+    html += `<div class="segcard ${isCurrent?'current':''}">
+      <div class="seg-time">${SEGMENT_ICON[segId]} ${segId.toUpperCase()} · ${hd.temp}°F</div>
+      <div class="seg-temp-line">${hd.rain}% rain</div>
+      ${segTop ? `<div class="seg-pick">${segTop.name}</div><div class="seg-fam">${segTop.family}</div>` : `<div class="seg-pick">—</div>`}
+    </div>`;
+  });
+  html += `</div>`;
+
+  document.getElementById("dailyView").innerHTML = html;
+
+  document.querySelectorAll("[data-occ]").forEach(el=>el.onclick=()=>{occasion=el.dataset.occ; renderDaily();});
+  document.querySelectorAll("[data-dress]").forEach(el=>el.onclick=()=>{dressCode=el.dataset.dress; renderDaily();});
+  document.querySelectorAll("[data-time]").forEach(el=>el.onclick=()=>{timeMode=el.dataset.time; renderDaily();});
+  document.querySelectorAll("[data-day]").forEach(el=>el.onclick=()=>{dayIdx=parseInt(el.dataset.day); renderDaily();});
+  const rb = document.getElementById("refreshBtn"); if (rb) rb.onclick = () => loadForecast();
+  const sb = document.getElementById("skipBtn"); if (sb) sb.onclick = () => { skipIndex++; renderDaily(); };
+}
+
+// ================= Collection view =================
+let pendingAddName = "";
+
+function allKnownPerfumes() {
+  // includes removed ones, so search can offer to "restore" them
+  return BASE_PERFUMES.concat(customPerfumes);
+}
+
+function renderCollection() {
+  const active = getActivePerfumes();
+  const groups = {};
+  active.forEach(p => { (groups[p.family] = groups[p.family] || []).push(p); });
+  const familyNames = Object.keys(groups).sort();
+
+  let html = `
+    <div class="card">
+      <div class="pick-label sans">FIND OR ADD A FRAGRANCE</div>
+      <div class="search-wrap">
+        <input type="text" id="searchAdd" placeholder="Start typing a name…" autocomplete="off" value="${pendingAddName ? pendingAddName.replace(/"/g,'&quot;') : ''}" />
+        <div id="searchDropdown"></div>
+      </div>
+      <div id="manualAddWrap"></div>
+    </div>
+  `;
+
+  familyNames.forEach(fam => {
+    html += `<div class="group-title sans">${fam}</div>`;
+    groups[fam].forEach(p => {
+      const isCustom = customPerfumes.some(c => c.id === p.id);
+      html += `
+        <div class="plist-item">
+          <div class="plist-left">
+            ${thumbHTML(p)}
+            <div style="min-width:0">
+              <div class="plist-name sans">${p.name}${isCustom ? ' <span style="color:#6B6047;font-size:11px">· added by you</span>' : ''}</div>
+              <div class="plist-meta sans">weight ${p.weight}/5 · ${p.occ.join(", ")} · ${p.season.join(", ")}</div>
+              <button class="photo-btn sans" data-photo="${p.id}">${customImages[p.id] ? 'change photo' : '+ add photo'}</button>
+            </div>
+          </div>
+          <button class="remove-btn" data-remove="${p.id}">×</button>
+        </div>`;
+    });
+  });
+
+  document.getElementById("collectionView").innerHTML = html;
+  wireSearchAdd();
+  document.querySelectorAll("[data-photo]").forEach(el => {
+    el.onclick = () => {
+      const id = el.dataset.photo;
+      const current = customImages[id] || "";
+      const url = prompt("Paste an image URL for this fragrance (or leave blank to remove):", current);
+      if (url === null) return;
+      if (url.trim()) customImages[id] = url.trim(); else delete customImages[id];
+      saveJSON('scentAlmanac_images', customImages);
+      renderCollection();
+    };
+  });
+  document.querySelectorAll("[data-remove]").forEach(el => {
+    el.onclick = () => {
+      const id = el.dataset.remove;
+      if (customPerfumes.some(c=>c.id===id)) {
+        customPerfumes = customPerfumes.filter(c=>c.id!==id);
+        saveJSON('scentAlmanac_custom', customPerfumes);
+      } else {
+        removedIds.push(id);
+        saveJSON('scentAlmanac_removed', removedIds);
+      }
+      renderCollection();
+    };
+  });
+}
+
+function wireSearchAdd() {
+  const input = document.getElementById("searchAdd");
+  const dropdown = document.getElementById("searchDropdown");
+  input.oninput = () => {
+    pendingAddName = input.value;
+    const q = input.value.trim().toLowerCase();
+    document.getElementById("manualAddWrap").innerHTML = "";
+    if (q.length < 2) { dropdown.innerHTML = ""; return; }
+    const matches = allKnownPerfumes().filter(p => p.name.toLowerCase().includes(q)).slice(0, 6);
+    let html = `<div class="search-dropdown sans">`;
+    if (matches.length) {
+      matches.forEach(p => {
+        const isRemoved = removedIds.includes(p.id);
+        html += `<div class="search-item ${isRemoved?'removed':''}" data-select="${p.id}">
+          <span>${p.name}</span><span class="tag">${isRemoved ? 'removed — tap to restore' : 'already in your collection'}</span>
+        </div>`;
+      });
+    } else {
+      html += `<div class="search-empty">No match. <span class="search-add-link" id="addNewLink">Add "${input.value.trim()}" as a new fragrance →</span></div>`;
+    }
+    html += `</div>`;
+    dropdown.innerHTML = html;
+
+    document.querySelectorAll("[data-select]").forEach(el => {
+      el.onclick = () => {
+        const id = el.dataset.select;
+        if (removedIds.includes(id)) { removedIds = removedIds.filter(x=>x!==id); saveJSON('scentAlmanac_removed', removedIds); }
+        input.value = ""; pendingAddName = ""; dropdown.innerHTML = "";
+        renderCollection();
+      };
+    });
+    const addNewLink = document.getElementById("addNewLink");
+    if (addNewLink) addNewLink.onclick = () => { dropdown.innerHTML = ""; renderManualAddForm(input.value.trim()); };
+  };
+}
+
+function renderManualAddForm(prefillName) {
+  const html = `
+    <div style="margin-top:16px; padding-top:16px; border-top:1px solid rgba(243,234,217,0.08)">
+      <div class="form-grid">
+        <div><label class="field-label sans">Name</label><input type="text" id="newName" value="${prefillName.replace(/"/g,'&quot;')}" /></div>
+        <div><label class="field-label sans">Family</label><input type="text" id="newFamily" placeholder="e.g. Citrus woody" /></div>
+      </div>
+      <div class="form-grid">
+        <div><label class="field-label sans">Weight (1 light – 5 heavy)</label>
+          <select id="newWeight">${[1,2,3,4,5].map(w=>`<option value="${w}" ${w===3?'selected':''}>${w}</option>`).join("")}</select>
+        </div>
+        <div><label class="field-label sans">Best season(s)</label>
+          <div class="checks sans">${["hot","mild","cold"].map(s=>`<label class="chip small"><input type="checkbox" value="${s}" class="newSeason" style="margin-right:5px"/>${s}</label>`).join("")}</div>
+        </div>
+      </div>
+      <label class="field-label sans">Occasions</label>
+      <div class="checks sans" style="margin-bottom:12px">${OCCASIONS.map(o=>`<label class="chip small"><input type="checkbox" value="${o.id}" class="newOcc" style="margin-right:5px"/>${o.label}</label>`).join("")}</div>
+      <div class="form-grid full"><div><label class="field-label sans">Short note</label><input type="text" id="newNote" placeholder="e.g. Bergamot, rosemary, cedar" /></div></div>
+      <details class="advanced sans"><summary>Advanced (optional)</summary>
+        <div class="form-grid full"><div><label class="field-label sans">Trivia</label><input type="text" id="newTrivia" placeholder="Any fun fact about it" /></div></div>
+        <div class="form-grid full"><div><label class="field-label sans">Image URL</label><input type="text" id="newImage" placeholder="Paste a link to a photo" /></div></div>
+      </details>
+      <button class="add-btn sans" id="addBtn">Add to collection</button>
+    </div>
+  `;
+  document.getElementById("manualAddWrap").innerHTML = html;
+  document.getElementById("addBtn").onclick = () => {
+    const name = document.getElementById("newName").value.trim();
+    const family = document.getElementById("newFamily").value.trim() || "Uncategorized";
+    const weight = parseInt(document.getElementById("newWeight").value, 10);
+    const note = document.getElementById("newNote").value.trim();
+    const trivia = document.getElementById("newTrivia").value.trim();
+    const image = document.getElementById("newImage").value.trim();
+    const season = Array.from(document.querySelectorAll(".newSeason:checked")).map(el=>el.value);
+    const occ = Array.from(document.querySelectorAll(".newOcc:checked")).map(el=>el.value);
+    if (!name || occ.length===0 || season.length===0) { alert("Please add a name, at least one occasion, and at least one season."); return; }
+    const id = "custom_" + name.toLowerCase().replace(/[^a-z0-9]+/g,'_') + "_" + Date.now();
+    customPerfumes.push({ id, name, family, weight, occ, season, note: note || "Added to your collection", trivia });
+    saveJSON('scentAlmanac_custom', customPerfumes);
+    if (image) { customImages[id] = image; saveJSON('scentAlmanac_images', customImages); }
+    pendingAddName = "";
+    renderCollection();
+  };
+}
+
+// ================= Trip planning view =================
+let tripResult = null;
+async function geocodeCity(name) {
+  const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1`;
+  const res = await fetch(url);
+  const data = await res.json();
+  if (!data.results || !data.results.length) throw new Error("not found");
+  return data.results[0];
+}
+async function fetchTripWeather(lat, lon, startDate, endDate) {
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&timezone=auto&start_date=${startDate}&end_date=${endDate}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("bad response");
+  const data = await res.json();
+  if (!data.daily || !data.daily.time.length) throw new Error("no data");
+  const highs = data.daily.temperature_2m_max, lows = data.daily.temperature_2m_min, rains = data.daily.precipitation_probability_max;
+  const avgHigh = highs.reduce((a,b)=>a+b,0)/highs.length;
+  const avgLow = lows.reduce((a,b)=>a+b,0)/lows.length;
+  const maxRain = Math.max(...rains);
+  return { bucket: seasonBucket((avgHigh+avgLow)/2), rainy: maxRain >= 40 };
+}
+function buildPackingList(bucketsSet, rainy, tripTypeId) {
+  const tags = TRIP_TYPES.find(t=>t.id===tripTypeId).tags;
+  const active = getActivePerfumes();
+  const candidates = active.filter(p => tags.some(t => p.occ.includes(t)));
+  const picks = []; const used = new Set();
+  const bucketsArr = Array.from(bucketsSet);
+  let allRounder = candidates.find(p => bucketsArr.every(b => p.season.includes(b)) && !used.has(p.id));
+  if (allRounder) { picks.push({p:allRounder, reason:"Works across every stop on this trip — pack this alone if you want to travel light."}); used.add(allRounder.id); }
+  bucketsArr.forEach(b => {
+    if (picks.some(x=>x.p.season.includes(b))) return;
+    const best = candidates.filter(p=>p.season.includes(b) && !used.has(p.id)).sort((a,c)=>c.weight-a.weight)[0];
+    if (best) { picks.push({p:best, reason:`Suits the ${b} weather on this trip.`}); used.add(best.id); }
+  });
+  if (rainy && !picks.some(x=>x.p.weight>=3)) {
+    const heavy = candidates.filter(p=>p.weight>=3 && !used.has(p.id)).sort((a,c)=>c.weight-a.weight)[0];
+    if (heavy) { picks.push({p:heavy, reason:"Heavier and will cut through damp, rainy days."}); used.add(heavy.id); }
+  }
+  if ((tripTypeId==="formal-event"||tripTypeId==="business") && !picks.some(x=>x.p.occ.includes("formal"))) {
+    const formalPick = candidates.filter(p=>p.occ.includes("formal") && !used.has(p.id)).sort((a,c)=>c.weight-a.weight)[0];
+    if (formalPick) { picks.push({p:formalPick, reason:"For the dressier moments on this trip."}); used.add(formalPick.id); }
+  }
+  return picks.slice(0,5);
+}
+
+function renderTrip() {
+  let html = `
+    <div class="card">
+      <div class="pick-label sans">DESTINATIONS (UP TO 3)</div>
+      <div class="dest-row sans"><input type="text" id="dest1" placeholder="e.g. Lisbon" /></div>
+      <div class="dest-row sans"><input type="text" id="dest2" placeholder="Optional" /></div>
+      <div class="dest-row sans"><input type="text" id="dest3" placeholder="Optional" /></div>
+      <div class="form-grid" style="margin-top:8px">
+        <div><label class="field-label sans">Departure date</label><input type="date" id="tripStart" /></div>
+        <div><label class="field-label sans">Return date</label><input type="date" id="tripEnd" /></div>
+      </div>
+      <label class="field-label sans">Trip type</label>
+      <select id="tripType" style="margin-bottom:14px">${TRIP_TYPES.map(t=>`<option value="${t.id}">${t.label}</option>`).join("")}</select>
+      <button class="add-btn sans" id="planBtn">Suggest what to pack</button>
+      <div id="tripStatus" class="pick-note sans" style="margin-top:12px"></div>
+    </div>
+    <div id="tripResultWrap"></div>
+  `;
+  document.getElementById("tripView").innerHTML = html;
+
+  document.getElementById("planBtn").onclick = async () => {
+    const dests = [document.getElementById("dest1").value.trim(), document.getElementById("dest2").value.trim(), document.getElementById("dest3").value.trim()].filter(Boolean);
+    const startDate = document.getElementById("tripStart").value;
+    const endDate = document.getElementById("tripEnd").value;
+    const tripTypeId = document.getElementById("tripType").value;
+    const statusEl = document.getElementById("tripStatus");
+    if (!dests.length || !startDate || !endDate) { statusEl.textContent = "Add at least one destination and both dates."; return; }
+
+    const daysOut = Math.floor((new Date(startDate) - new Date()) / 86400000);
+    const withinForecastWindow = daysOut >= -1 && daysOut <= 15;
+
+    statusEl.textContent = "Checking the forecast for your destinations…";
+    const bucketsSet = new Set(); let rainy = false; const destSummaries = [];
+
+    if (withinForecastWindow) {
+      for (const dest of dests) {
+        try {
+          const geo = await geocodeCity(dest);
+          const w = await fetchTripWeather(geo.latitude, geo.longitude, startDate, endDate);
+          bucketsSet.add(w.bucket); if (w.rainy) rainy = true;
+          destSummaries.push(`${dest}: ${w.bucket} weather${w.rainy ? ", chance of rain" : ""}`);
+        } catch(e) {
+          destSummaries.push(`${dest}: couldn't fetch a forecast — treated as mild`);
+          bucketsSet.add("mild");
+        }
+      }
+      statusEl.innerHTML = destSummaries.map(s=>`• ${s}`).join("<br>");
+    } else {
+      statusEl.innerHTML = `These dates are outside the ~16-day live forecast window, so pick the expected climate for each destination instead:<br><br>` +
+        dests.map((d,i) => `<div style="margin-bottom:8px"><b>${d}</b><br>${CLIMATE_MANUAL.map(c=>`<button class="chip small" data-manual="${i}" data-bucket="${c.bucket}" data-rain="${c.rain}">${c.label}</button>`).join(" ")}</div>`).join("");
+      const chosen = new Array(dests.length).fill(null);
+      document.querySelectorAll("[data-manual]").forEach(btn => {
+        btn.onclick = () => {
+          const i = parseInt(btn.dataset.manual,10);
+          chosen[i] = { bucket: btn.dataset.bucket, rain: parseInt(btn.dataset.rain,10) };
+          document.querySelectorAll(`[data-manual="${i}"]`).forEach(b=>b.classList.remove('active'));
+          btn.classList.add('active');
+          if (chosen.every(c=>c)) {
+            const bs = new Set(chosen.map(c=>c.bucket));
+            const rn = chosen.some(c=>c.rain>=40);
+            const picks = buildPackingList(bs, rn, tripTypeId);
+            renderPackingResult(picks, dests, startDate, endDate);
+          }
+        };
+      });
+      return;
+    }
+
+    const picks = buildPackingList(bucketsSet, rainy, tripTypeId);
+    renderPackingResult(picks, dests, startDate, endDate);
+  };
+}
+
+function renderPackingResult(picks, dests, startDate, endDate) {
+  let html = `<div class="card"><div class="pick-label sans">📦 PACKING LIST — ${dests.join(" → ")}</div><div class="pick-family sans">${startDate} to ${endDate}</div>`;
+  if (!picks.length) {
+    html += `<div class="pick-note sans">Nothing in your collection quite fits — try a different trip type.</div>`;
+  } else {
+    picks.forEach((pk,i) => {
+      html += `<div class="pack-item"><div class="pack-num sans">${i+1}</div>${thumbHTML(pk.p)}<div>
+        <div class="plist-name sans">${pk.p.name}</div>
+        <div class="pick-note sans" style="margin-top:2px">${pk.reason}</div>
+        ${pk.p.trivia ? `<div class="trivia sans" style="border:none;padding-top:6px;margin-top:6px"><b>Trivia —</b> ${pk.p.trivia}</div>` : ''}
+      </div></div>`;
+    });
+  }
+  html += `</div>`;
+  document.getElementById("tripResultWrap").innerHTML = html;
+}
+
+// ================= Nav + boot =================
+function setView(v) {
+  currentView = v;
+  document.querySelectorAll(".navbtn").forEach(b => b.classList.toggle("active", b.dataset.view===v));
+  document.getElementById("dailyView").style.display = v==="daily" ? "block" : "none";
+  document.getElementById("collectionView").style.display = v==="collection" ? "block" : "none";
+  document.getElementById("tripView").style.display = v==="trip" ? "block" : "none";
+  if (v==="daily") renderDaily();
+  if (v==="collection") renderCollection();
+  if (v==="trip") renderTrip();
+}
+document.querySelectorAll(".navbtn").forEach(b => b.onclick = () => setView(b.dataset.view));
+
+function render() { if (currentView === "daily") renderDaily(); }
+
+setView("daily");
+loadForecast();
+</script>
+</body>
+</html>
